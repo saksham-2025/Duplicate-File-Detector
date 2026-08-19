@@ -47,15 +47,34 @@ int main() {
         groups[file.size].push_back(file);
     }
 
-// checking if the grouping of files acc to size ok is working or not 
+// now if size>1 means then now calulate hash acc to each groups and put 
+// same hash files in same vector 
+unordered_map<string , vector <FileInfo>> hashGroups ;
     for (const auto& [size , group] : groups){
-         cout << "\nSize: " << size << " bytes\n";
+        if (group.size()<2) continue ;
 
-        for (const auto& file : group){
+        for (const auto& file :group){
+            string hash =calculateHash(file.path);
+
+            hashGroups[hash].push_back(file);
+        }
+    }
+// just finding the actual duplicates 
+for (const auto& [hash, duplicateGroup] : hashGroups)
+{
+    if (duplicateGroup.size() > 1)
+    {
+        cout << "\nDuplicate Group:\n";
+
+        for (const auto& file : duplicateGroup)
+        {
             cout << "    " << file.path << '\n';
         }
     }
-   string hash = calculateHash("F:\\Test Folder\\img 4.png");
-    cout << "SHA-256: " << hash << '\n';
+}
+
+    
+//    string hash = calculateHash("F:\\Test Folder\\img 4.png");
+//     cout << "SHA-256: " << hash << '\n';
 return 0;
 }
