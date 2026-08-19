@@ -2,7 +2,9 @@
 #include <filesystem>
 #include <vector>
 #include <unordered_map>
+#include <fstream>
 #include "fileinfo.h"
+#include "hasher.h"
 using namespace std;
 namespace fs = filesystem;
 
@@ -24,10 +26,13 @@ vector <FileInfo> scanDirectory (const fs::path& directory){
             f.path = entry.path();
             f.size = entry.file_size();    
             files.push_back(f);
-            }
         }
+    }
     return files;
 }
+
+    
+
 int main() {
     
   string inputPath;
@@ -50,5 +55,7 @@ int main() {
             cout << "    " << file.path << '\n';
         }
     }
+   string hash = calculateHash("F:\\Test Folder\\img 4.png");
+    cout << "SHA-256: " << hash << '\n';
 return 0;
 }

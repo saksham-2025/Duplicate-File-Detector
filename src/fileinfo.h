@@ -2,10 +2,10 @@
 
 #include <filesystem>
 
-namespace fs = std::filesystem;
+
 
 struct FileInfo
 {
-    fs::path path;
+    std::filesystem::path path;
     uintmax_t size;
 };
