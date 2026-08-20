@@ -4,6 +4,7 @@
 #include "fileinfo.h"
 #include "scanner.h"
 #include "detector.h"
+#include "reporter.h"
 #include<chrono>
 using namespace std;
 namespace fs = filesystem;
@@ -35,29 +36,10 @@ int main() {
     cout << "Duplicate groups   : "<< stats.duplicateGroups << '\n';
     cout << "Duplicate files    : "<< stats.duplicateFiles << '\n';
     cout << "Recoverable space  : "
-        << static_cast<double>(stats.recoverableBytes) / (1024 * 1024)<< " MB\n";
-
+        << formatBytes(stats.recoverableBytes) << "\n";
+    generateReport(duplicates,stats,"duplicate_report.txt");
     cout << "Scan time          : "<< elapsed.count() << " s\n";
-    
-    cout << "\n----------------------------------------\n";
-    cout << "           DUPLICATE GROUPS\n";
-    cout << "----------------------------------------\n";
-
-    int groupNumber = 1;
-
-    for (const auto& group : duplicates){
-        cout << "\n[Group " << groupNumber++ << "]\n";
-        cout << "Size : "<< static_cast<double>(group[0].size) / 1024<< " KB\n";
-        cout << "Files:\n";
-
-        int fileNumber = 1;
-
-        for (const auto& file : group){
-            cout << "  " << fileNumber++ << ". "
-                << file.path << '\n';
-        }
-    }
-
+    cout << "Detailed Report    : "<< "duplicate_report.txt";
 
 return 0;
 }

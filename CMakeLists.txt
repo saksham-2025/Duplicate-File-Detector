@@ -12,10 +12,11 @@ add_executable(DupDetect
     src/scanner.cpp
     src/detector.cpp
     src/hasher.cpp
+    src/reporter.cpp
 )
 
 target_link_libraries(DupDetect PRIVATE OpenSSL::Crypto)
 
 target_include_directories(DupDetect PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
