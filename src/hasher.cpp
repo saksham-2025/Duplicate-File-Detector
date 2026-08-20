@@ -40,7 +40,6 @@ ifstream file (filePath , ios::binary);
             return "";
         }
 
-        if (file.eof())   break;
     }
 
 

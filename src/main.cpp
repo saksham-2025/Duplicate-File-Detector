@@ -16,12 +16,12 @@ int main() {
   string inputPath;
   cout << "Enter directory path: ";
   getline(cin, inputPath);
-  auto start = chrono::steady_clock::now();
   cout << "\n========================================\n";
   cout << "             DUPDETECT\n";
   cout << "========================================\n";
   
   cout << "\nScanning: " << inputPath << "\n\n";
+  auto start = chrono::steady_clock::now();
   vector <FileInfo> files = scanDirectory(inputPath,success);
   if (!success) return 0;
   

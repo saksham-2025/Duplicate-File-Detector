@@ -23,6 +23,7 @@ vector<vector<FileInfo>> findDuplicates(const vector<FileInfo>& files,ScanStats 
         unordered_map<string, vector<FileInfo>> hashGroups;
         for (const auto& file : group){
             string hash = calculateHash(file.path);
+            if(hash.empty()) continue ;
             hashGroups[hash].push_back(file);
         }
 

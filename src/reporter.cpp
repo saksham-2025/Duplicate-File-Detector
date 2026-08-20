@@ -6,6 +6,26 @@
 using namespace std;
 namespace fs = filesystem;
 
+string formatBytes(uintmax_t bytes)
+{
+    const double KB = 1024.0;
+    const double MB = KB * 1024.0;
+    const double GB = MB * 1024.0;
+
+    stringstream ss;
+    ss << fixed << setprecision(2);
+
+    if (bytes < KB)
+        ss << bytes << " B";
+    else if (bytes < MB)
+        ss << bytes / KB << " KB";
+    else if (bytes < GB)
+        ss << bytes / MB << " MB";
+    else
+        ss << bytes / GB << " GB";
+
+    return ss.str();
+}
 void generateReport(
     const vector<vector<FileInfo>>& duplicates,
     const ScanStats& stats,
@@ -26,7 +46,7 @@ void generateReport(
     report << "Candidate files    : "<< stats.candidateFiles << '\n';
     report << "Duplicate groups   : "<< stats.duplicateGroups << '\n';
     report << "Duplicate files    : "<< stats.duplicateFiles << '\n';
-    report << "Recoverable space  : "<< static_cast<double>(stats.recoverableBytes) / (1024 * 1024) << " MB\n";
+    report << "Recoverable space  : "<< formatBytes(stats.recoverableBytes) << "\n";
 
 
 report << "\n----------------------------------------\n";
@@ -61,25 +81,4 @@ report << "\n========================================\n";
 report.close();
 
 
-}
-
-string formatBytes(uintmax_t bytes)
-{
-    const double KB = 1024.0;
-    const double MB = KB * 1024.0;
-    const double GB = MB * 1024.0;
-
-    stringstream ss;
-    ss << fixed << setprecision(2);
-
-    if (bytes < KB)
-        ss << bytes << " B";
-    else if (bytes < MB)
-        ss << bytes / KB << " KB";
-    else if (bytes < GB)
-        ss << bytes / MB << " MB";
-    else
-        ss << bytes / GB << " GB";
-
-    return ss.str();
 }
