@@ -1,0 +1,3 @@
+F:/Duplicate-File-Detector/build/CMakeFiles/DupDetect.dir
+F:/Duplicate-File-Detector/build/CMakeFiles/edit_cache.dir
+F:/Duplicate-File-Detector/build/CMakeFiles/rebuild_cache.dir

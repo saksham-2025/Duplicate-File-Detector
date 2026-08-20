@@ -6,15 +6,15 @@ using namespace std ;
 namespace fs = filesystem;
 
 
-vector <FileInfo> scanDirectory (const fs::path& directory){
+vector <FileInfo> scanDirectory (const fs::path& directory, bool &success){
     vector <FileInfo> files ;
     if (!fs::exists(directory)){
-    cout << "Path does not exist.\n";
+    cout << "\033[1m" << "          PATH DOES NOT EXIST" << "\033[0m\n";
     return files;
     }
 
     if (!fs::is_directory(directory)){
-    cout << "Path is not a directory.\n";
+    cout << "\033[1m" << "          PATH IS NOT A DIRECTORY" << "\033[0m\n";
     return files ;
     }
     
@@ -26,6 +26,7 @@ vector <FileInfo> scanDirectory (const fs::path& directory){
             files.push_back(f);
         }
     }
+    success =true;
     return files;
 }
 
