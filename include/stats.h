@@ -3,8 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-struct ScanStats
-{
+struct ScanStats{
     size_t filesScanned = 0;
     size_t candidateFiles = 0;
     size_t duplicateGroups = 0;

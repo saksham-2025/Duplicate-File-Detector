@@ -1,8 +1,8 @@
-# 🚀 DupDetect
+#  DupDetect
 
 A C++17 command-line duplicate file detector that recursively scans directories, filters potential duplicates using file size, and verifies file content using SHA-256 hashing.
 
-## 📖 Overview
+## Overview
 
 DupDetect is a command-line utility designed to identify duplicate files within a directory and its subdirectories.
 
@@ -11,7 +11,7 @@ identical content.
 
 DupDetect also provides scan statistics, recoverable storage calculation, execution time measurement, and a detailed report containingthe detected duplicate groups and their file paths.
 
-## 🌟 Project Highlights
+## Project Highlights
 
 - Two-stage duplicate detection using file size and SHA-256.
 - Chunk-based hashing for memory-efficient file processing.
@@ -19,26 +19,26 @@ DupDetect also provides scan statistics, recoverable storage calculation, execut
 - Detailed reports for large duplicate scan results.
 - Modular C++ architecture with CMake build support.
 
-## ✨ Features
+##  Features
 
-### 🔍 Duplicate Detection
+###  Duplicate Detection
 - Recursive directory scanning
 - File-size based candidate filtering
 - SHA-256 content verification
 - Duplicate grouping
 
-### 📊 Scan Analysis
+###  Scan Analysis
 - Files scanned and candidate count
 - Duplicate groups and duplicate file count
 - Recoverable storage calculation
 - Scan execution time
 
-### 📄 Reporting
+###  Reporting
 - Human-readable storage formatting
 - Detailed duplicate report with file paths
 - Clean terminal summary for large scan results
 
-## 🔍 How DupDetect Works
+##  How DupDetect Works
 
 DupDetect uses a two-stage approach to reduce unnecessary file hashing.
 
@@ -60,7 +60,7 @@ Duplicate Groups
 Statistics + Report
 ```
 
-## 🏗️ Architecture
+##  Architecture
 
 DupDetect follows a modular architecture where each component is responsible
 for a specific part of the duplicate detection process.
@@ -92,7 +92,7 @@ for a specific part of the duplicate detection process.
 - **detector.cpp** – Groups files by size, hashes candidates, identifies duplicate groups, and calculates statistics.
 - **reporter.cpp** – Generates the detailed duplicate report and formats storage sizes.
 - **main.cpp** – Handles user input, coordinates the detection pipeline, displays scan statistics, and measures execution time.
-## 📂 Project Structure
+##  Project Structure
 
 ```text
 Duplicate-File-Detector/
@@ -116,7 +116,7 @@ Duplicate-File-Detector/
 └── README.md                 # Project documentation
 ```
 
-## 🛠️ Technologies Used
+##  Technologies Used
 
 - **Language:** C++17
 - **Hashing:** SHA-256
@@ -125,7 +125,7 @@ Duplicate-File-Detector/
 - **Standard Library:** STL (`vector`, `unordered_map`, `string`)
 - **Build System:** CMake
 
-## ⚙️ Build & Run
+##  Build & Run
 
 ### Prerequisites
 
@@ -154,7 +154,7 @@ The program will prompt for the directory to scan:
 Enter directory path: F:\Test Folder
 ```
 
-## 📊 Example Output
+##  Example Output
 
 Example scan performed on a large directory containing over 10,000 files:
 
@@ -174,7 +174,7 @@ Scan time          : 1.51 s
 Detailed Report    : duplicate_report.txt
 ```
 
-## 📄 Duplicate Report
+##  Duplicate Report
 
 For large scan results, DupDetect generates a detailed report:
 
@@ -209,7 +209,7 @@ Files:
   2. E:\Assignments\Backup\file1.pdf
   ```
 
-  ## ⚡ Performance & Complexity
+  ##  Performance & Complexity
 
 Let:
 
@@ -233,19 +233,19 @@ The application stores file metadata and duplicate groups in memory:
 ```text
 O(N)
 ```
-## 🚧 Limitations
+##  Limitations
 
 - Does not automatically delete duplicate files.
 - Filesystem permission and inaccessible-directory handling can be improved.
 
-## 🚀 Future Improvements
+##  Future Improvements
 
 - Parallel file hashing for faster processing of large datasets.
 - Command-line arguments for directory and report paths.
 - Progress indicator for large directory scans.
 - Support for JSON/CSV report generation.
 
-## 📚 Learning Outcomes
+##  Learning Outcomes
 
 Through this project, I gained hands-on experience with:
 

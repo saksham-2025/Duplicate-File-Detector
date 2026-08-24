@@ -4,8 +4,7 @@
 
 
 
-struct FileInfo
-{
+struct FileInfo{
     std::filesystem::path path;
     uintmax_t size;
 };

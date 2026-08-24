@@ -6,8 +6,7 @@
 using namespace std;
 namespace fs = filesystem;
 
-string formatBytes(uintmax_t bytes)
-{
+string formatBytes(uintmax_t bytes){
     const double KB = 1024.0;
     const double MB = KB * 1024.0;
     const double GB = MB * 1024.0;
@@ -26,11 +25,7 @@ string formatBytes(uintmax_t bytes)
 
     return ss.str();
 }
-void generateReport(
-    const vector<vector<FileInfo>>& duplicates,
-    const ScanStats& stats,
-    const fs::path& outputPath)
-{
+void generateReport(const vector<vector<FileInfo>>& duplicates,const ScanStats& stats,const fs::path& outputPath){
 
     ofstream report(outputPath);
 
@@ -47,33 +42,21 @@ void generateReport(
     report << "Duplicate groups   : "<< stats.duplicateGroups << '\n';
     report << "Duplicate files    : "<< stats.duplicateFiles << '\n';
     report << "Recoverable space  : "<< formatBytes(stats.recoverableBytes) << "\n";
-
-
-report << "\n----------------------------------------\n";
-report << "           DUPLICATE GROUPS\n";
-report << "----------------------------------------\n";
+    report << "\n----------------------------------------\n";
+    report << "           DUPLICATE GROUPS\n";
+    report << "----------------------------------------\n";
 
 int groupNumber = 1;
 
-for (const auto& group : duplicates)
-{
+for (const auto& group : duplicates){
     report << "\n[Group " << groupNumber++ << "]\n";
-
-    report << "Size : "
-           << static_cast<double>(group[0].size) / 1024
-           << " KB\n";
-
+    report << "Size : "<< static_cast<double>(group[0].size) / 1024 << " KB\n";
     report << "Files:\n";
 
     int fileNumber = 1;
 
-    for (const auto& file : group)
-    {
-        report << "  "
-               << fileNumber++
-               << ". "
-               << file.path
-               << '\n';
+    for (const auto& file : group){
+        report << "  "<< fileNumber++<< ". "<< file.path << '\n';
     }
 }
 

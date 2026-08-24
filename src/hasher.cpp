@@ -33,8 +33,7 @@ ifstream file (filePath , ios::binary);
         if (bytesRead == 0)  break;
 
           // Add current chunk to SHA-256
-        if (EVP_DigestUpdate(context, buffer, bytesRead) != 1)
-        {
+        if (EVP_DigestUpdate(context, buffer, bytesRead) != 1){
             cout << "Failed to update SHA-256\n";
             EVP_MD_CTX_free(context);
             return "";
@@ -47,8 +46,7 @@ ifstream file (filePath , ios::binary);
     unsigned char hash[EVP_MAX_MD_SIZE];
     unsigned int hashLength = 0;
 
-    if (EVP_DigestFinal_ex(context, hash, &hashLength) != 1)
-    {
+    if (EVP_DigestFinal_ex(context, hash, &hashLength) != 1){
         cout << "Failed to finalize SHA-256\n";
         EVP_MD_CTX_free(context);
         return "";
@@ -60,12 +58,8 @@ ifstream file (filePath , ios::binary);
     // Convert raw bytes to hexadecimal string
     stringstream result;
 
-    for (unsigned int i = 0; i < hashLength; i++)
-    {
-        result << hex
-               << setw(2)
-               << setfill('0')
-               << static_cast<int>(hash[i]);
+    for (unsigned int i = 0; i < hashLength; i++){
+        result << hex << setw(2) << setfill('0') << static_cast<int>(hash[i]);
     }
 return result.str();
 }

@@ -35,8 +35,7 @@ int main() {
     cout << "Candidate files    : "<< stats.candidateFiles << '\n';
     cout << "Duplicate groups   : "<< stats.duplicateGroups << '\n';
     cout << "Duplicate files    : "<< stats.duplicateFiles << '\n';
-    cout << "Recoverable space  : "
-        << formatBytes(stats.recoverableBytes) << "\n";
+    cout << "Recoverable space  : "<< formatBytes(stats.recoverableBytes) << "\n";
     generateReport(duplicates,stats,"duplicate_report.txt");
     cout << "Scan time          : "<< elapsed.count() << " s\n";
     cout << "Detailed Report    : "<< "duplicate_report.txt";
