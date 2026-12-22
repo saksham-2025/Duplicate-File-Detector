@@ -9,6 +9,7 @@ FAISS vector-store updates with recovery.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 from pathlib import Path
@@ -53,6 +54,8 @@ VALID_HASH_STATUSES = frozenset(
 _HEX_CHARS = frozenset(string.hexdigits)
 _DEFAULT_MSYS2_BIN = Path(r"C:\msys64\ucrt64\bin")
 
+logger = logging.getLogger(__name__)
+
 
 class IndexingServiceError(Exception):
     """Base error raised by IndexingService."""
@@ -91,6 +94,48 @@ def _is_strictly_inside(candidate_path: str, root_directory: str) -> bool:
     candidate = Path(normalize_file_path(candidate_path))
     root = Path(normalize_file_path(root_directory))
     return candidate != root and candidate.is_relative_to(root)
+
+
+def _normalize_allowed_roots(
+    allowed_roots: Sequence[str | Path] | None,
+) -> tuple[Path, ...]:
+    if not allowed_roots:
+        return ()
+    return tuple(
+        Path(os.path.normcase(os.path.abspath(str(Path(root).resolve()))))
+        for root in allowed_roots
+    )
+
+
+def _check_entry_within_allowed_roots(
+    entry_path: str,
+    resolved_allowed_roots: tuple[Path, ...],
+) -> tuple[bool, str | None]:
+    """Resolve entry_path strictly and verify containment in resolved_allowed_roots.
+
+    Returns (True, None) when no allowed roots are configured or when the
+    resolved document path is contained within at least one allowed root.
+    Returns (False, sanitized_message) on escape or resolution error.
+    """
+    if not resolved_allowed_roots:
+        return True, None
+    try:
+        resolved = Path(entry_path).resolve(strict=True)
+    except (OSError, ValueError) as exc:
+        logger.warning("Failed to resolve document path %s: %s", entry_path, exc)
+        return False, "Failed to resolve document path."
+
+    normalized = Path(os.path.normcase(os.path.abspath(str(resolved))))
+    for root in resolved_allowed_roots:
+        if normalized == root or normalized.is_relative_to(root):
+            return True, None
+
+    logger.warning(
+        "Rejected document outside allowed roots: %s (resolved=%s)",
+        entry_path,
+        resolved,
+    )
+    return False, "Document resolved path is outside permitted scan roots."
 
 
 def _default_dupdetect_exe() -> Path:
@@ -488,11 +533,14 @@ class IndexingService:
         *,
         prune_missing: bool = True,
         retry_errors: bool = False,
+        allowed_roots: Sequence[str | Path] | None = None,
     ) -> IndexingSummary:
         """Scan target_dir via DupDetect.exe into a temp directory and index results.
 
         Holds self._write_lock across both run_scan() and manifest indexing so
-        concurrent calls cannot apply stale manifests out of order.
+        concurrent calls cannot apply stale manifests out of order. When
+        allowed_roots is provided and non-empty, each eligible document's
+        resolved filesystem path must lie within at least one allowed root.
         """
         with self._write_lock:
             with tempfile.TemporaryDirectory(prefix="dupdetect_scan_") as temp_dir:
@@ -501,6 +549,7 @@ class IndexingService:
                     manifest_path,
                     prune_missing=prune_missing,
                     retry_errors=retry_errors,
+                    allowed_roots=allowed_roots,
                 )
 
     def _flush_vectors(
@@ -618,6 +667,7 @@ class IndexingService:
         *,
         prune_missing: bool = True,
         retry_errors: bool = False,
+        allowed_roots: Sequence[str | Path] | None = None,
     ) -> IndexingSummary:
         """Validate a --hash-docs manifest and synchronize SQLite + FAISS."""
         with self._write_lock:
@@ -625,6 +675,7 @@ class IndexingService:
                 manifest_path,
                 prune_missing=prune_missing,
                 retry_errors=retry_errors,
+                allowed_roots=allowed_roots,
             )
 
     def _index_manifest_locked(
@@ -633,10 +684,12 @@ class IndexingService:
         *,
         prune_missing: bool = True,
         retry_errors: bool = False,
+        allowed_roots: Sequence[str | Path] | None = None,
     ) -> IndexingSummary:
         start_time = time.monotonic()
 
         self._validate_configuration()
+        resolved_allowed_roots = _normalize_allowed_roots(allowed_roots)
         manifest = self.load_and_validate_manifest(manifest_path)
 
         _, reconciled_on_start = self._ensure_consistent_locked()
@@ -668,6 +721,22 @@ class IndexingService:
                 continue
 
             counters["eligible_documents"] += 1
+
+            is_allowed, policy_error = _check_entry_within_allowed_roots(
+                entry.path, resolved_allowed_roots
+            )
+            if not is_allowed:
+                counters["failed_documents"] += 1
+                errors.append(
+                    IndexingError(
+                        path=entry.path,
+                        stage="policy",
+                        message=policy_error or "Document path is not permitted.",
+                        content_hash=None,
+                    )
+                )
+                continue
+
             seen_manifest_paths.add(normalize_file_path(entry.path))
 
             if entry.hash_status == "error" or entry.sha256 is None:
@@ -747,6 +816,20 @@ class IndexingService:
             last_io_error: IndexingError | None = None
 
             for entry in entries:
+                is_allowed, policy_error = _check_entry_within_allowed_roots(
+                    entry.path, resolved_allowed_roots
+                )
+                if not is_allowed:
+                    errors.append(
+                        IndexingError(
+                            path=entry.path,
+                            stage="policy",
+                            message=policy_error or "Document path is not permitted.",
+                            content_hash=None,
+                        )
+                    )
+                    vanished_paths.add(normalize_file_path(entry.path))
+                    continue
                 try:
                     raw_text = extract_text(entry.path)
                     used_entry = entry

@@ -885,6 +885,203 @@ class TestIndexingService(unittest.TestCase):
 
         self.assertEqual(captured_dir, [str(rel_dir.resolve())])
 
+    def test_allowed_roots_blocks_escape_symlink_and_allows_inside_files(self) -> None:
+        allowed = self.temp_path / "allowed"
+        allowed.mkdir()
+        outside = self.temp_path / "outside"
+        outside.mkdir()
+
+        normal = allowed / "normal.txt"
+        normal.write_text("Normal permitted document content.", encoding="utf-8")
+
+        inside_target = allowed / "target.txt"
+        inside_target.write_text("Target inside allowed root.", encoding="utf-8")
+
+        # Simulated regular-file symlinks so this regression test runs reliably
+        # even on Windows accounts without symlink creation privileges.
+        inside_link = allowed / "inside_link.txt"
+        inside_link.write_text("Target inside allowed root.", encoding="utf-8")
+
+        outside_secret = outside / "secret.txt"
+        outside_secret.write_text("TOP SECRET OUTSIDE DATA", encoding="utf-8")
+
+        escape_link = allowed / "escape_link.txt"
+        escape_link.write_text("placeholder", encoding="utf-8")
+
+        # Also test duplicate-hash escape: same SHA-256 as normal.txt must not
+        # attach an out-of-root alias to the existing document record.
+        escape_dup = allowed / "escape_dup.txt"
+        escape_dup.write_text("Normal permitted document content.", encoding="utf-8")
+
+        manifest = _write_manifest(
+            self.temp_path / "allowed_roots.json",
+            allowed,
+            [
+                _file_entry(normal),
+                _file_entry(inside_target),
+                _file_entry(inside_link),
+                _file_entry(escape_link),
+                _file_entry(escape_dup),
+            ],
+        )
+
+        real_resolve = Path.resolve
+
+        def fake_resolve(path_self: Path, strict: bool = False) -> Path:
+            if path_self == escape_link or path_self == escape_dup:
+                return real_resolve(outside_secret, strict=strict)
+            if path_self == inside_link:
+                return real_resolve(inside_target, strict=strict)
+            return real_resolve(path_self, strict=strict)
+
+        extracted_paths: list[str] = []
+        from app import indexing_service as idx_mod
+
+        real_extract = idx_mod.extract_text
+
+        def spy_extract(file_path: str) -> str:
+            extracted_paths.append(file_path)
+            return real_extract(file_path)
+
+        with (
+            mock.patch.object(Path, "resolve", autospec=True, side_effect=fake_resolve),
+            mock.patch("app.indexing_service.extract_text", side_effect=spy_extract),
+        ):
+            summary = self.service.index_manifest(manifest, allowed_roots=[allowed])
+
+        self.assertEqual(summary.eligible_documents, 5)
+        self.assertEqual(summary.newly_indexed, 2)
+        self.assertEqual(summary.duplicate_aliases_added, 1)
+        self.assertEqual(summary.failed_documents, 2)
+        self.assertEqual(len(summary.errors), 2)
+        for err in summary.errors:
+            self.assertEqual(err.stage, "policy")
+            self.assertIsNone(err.content_hash)
+            self.assertEqual(
+                err.message,
+                "Document resolved path is outside permitted scan roots.",
+            )
+            self.assertNotIn(str(outside).lower(), err.message.lower())
+            self.assertNotIn("secret", err.message.lower())
+
+        self.assertNotIn(str(escape_link), extracted_paths)
+        self.assertNotIn(str(escape_dup), extracted_paths)
+        self.assertNotIn(str(outside_secret), extracted_paths)
+        self.assertIsNone(self.db.get_document(_sha256_file(outside_secret)))
+        stored_paths = {rec.file_path for rec in self.db.get_all_paths()}
+        self.assertIn(str(normal), stored_paths)
+        self.assertIn(str(inside_target), stored_paths)
+        self.assertIn(str(inside_link), stored_paths)
+        self.assertNotIn(str(escape_link), stored_paths)
+        self.assertNotIn(str(escape_dup), stored_paths)
+        self.assertTrue(self.store.check_integrity(self.db).is_consistent)
+
+    def test_allowed_roots_handles_resolution_error_safely(self) -> None:
+        allowed = self.temp_path / "allowed_err"
+        allowed.mkdir()
+        bad_doc = allowed / "broken.txt"
+        bad_doc.write_text("content", encoding="utf-8")
+
+        manifest = _write_manifest(
+            self.temp_path / "resolve_err.json",
+            allowed,
+            [_file_entry(bad_doc)],
+        )
+
+        real_resolve = Path.resolve
+
+        def fake_resolve(path_self: Path, strict: bool = False) -> Path:
+            if path_self == bad_doc:
+                raise PermissionError("C:\\secret\\denied target")
+            return real_resolve(path_self, strict=strict)
+
+        with (
+            mock.patch.object(Path, "resolve", autospec=True, side_effect=fake_resolve),
+            mock.patch("app.indexing_service.extract_text") as mock_extract,
+        ):
+            summary = self.service.index_manifest(manifest, allowed_roots=[allowed])
+
+        mock_extract.assert_not_called()
+        self.assertEqual(summary.newly_indexed, 0)
+        self.assertEqual(summary.failed_documents, 1)
+        self.assertEqual(len(summary.errors), 1)
+        self.assertEqual(summary.errors[0].stage, "policy")
+        self.assertIsNone(summary.errors[0].content_hash)
+        self.assertNotIn("secret", summary.errors[0].message.lower())
+        self.assertEqual(self.store.ntotal, 0)
+
+    def test_allowed_roots_prunes_path_replaced_by_escape_symlink(self) -> None:
+        allowed = self.temp_path / "allowed_prune"
+        allowed.mkdir()
+        outside = self.temp_path / "outside_prune"
+        outside.mkdir()
+
+        doc = allowed / "doc.txt"
+        doc.write_text("Original permitted content.", encoding="utf-8")
+        outside_secret = outside / "secret.txt"
+        outside_secret.write_text("Outside secret content.", encoding="utf-8")
+
+        manifest = _write_manifest(
+            self.temp_path / "prune_escape.json",
+            allowed,
+            [_file_entry(doc)],
+        )
+        s1 = self.service.index_manifest(manifest, allowed_roots=[allowed])
+        self.assertEqual(s1.newly_indexed, 1)
+        self.assertEqual(self.store.ntotal, 1)
+
+        real_resolve = Path.resolve
+
+        def fake_resolve(path_self: Path, strict: bool = False) -> Path:
+            if path_self == doc:
+                return real_resolve(outside_secret, strict=strict)
+            return real_resolve(path_self, strict=strict)
+
+        with mock.patch.object(Path, "resolve", autospec=True, side_effect=fake_resolve):
+            s2 = self.service.index_manifest(manifest, allowed_roots=[allowed])
+
+        self.assertEqual(s2.removed_paths, 1)
+        self.assertEqual(s2.gc_documents, 1)
+        self.assertEqual(s2.vectors_removed, 1)
+        self.assertEqual(s2.failed_documents, 1)
+        self.assertEqual(self.store.ntotal, 0)
+        self.assertTrue(self.store.check_integrity(self.db).is_consistent)
+
+    def test_allowed_roots_real_symlinks_when_os_permits(self) -> None:
+        allowed = self.temp_path / "real_allowed"
+        allowed.mkdir()
+        outside = self.temp_path / "real_outside"
+        outside.mkdir()
+
+        inside_target = allowed / "inside.txt"
+        inside_target.write_text("Permitted symlink target.", encoding="utf-8")
+        outside_target = outside / "secret.txt"
+        outside_target.write_text("Secret outside target.", encoding="utf-8")
+
+        inside_link = allowed / "inside_link.txt"
+        outside_link = allowed / "outside_link.txt"
+        try:
+            os.symlink(inside_target, inside_link)
+            os.symlink(outside_target, outside_link)
+        except OSError as exc:
+            self.skipTest(f"OS does not permit creating file symlinks: {exc}")
+
+        manifest = _write_manifest(
+            self.temp_path / "real_symlinks.json",
+            allowed,
+            [
+                _file_entry(inside_target),
+                _file_entry(inside_link),
+                _file_entry(outside_link),
+            ],
+        )
+        summary = self.service.index_manifest(manifest, allowed_roots=[allowed])
+        self.assertEqual(summary.newly_indexed, 1)
+        self.assertEqual(summary.duplicate_aliases_added, 1)
+        self.assertEqual(summary.failed_documents, 1)
+        self.assertEqual(summary.errors[0].stage, "policy")
+        self.assertIsNone(self.db.get_document(_sha256_file(outside_target)))
+
 
 if __name__ == "__main__":
     unittest.main()
