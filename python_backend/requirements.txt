@@ -4,3 +4,4 @@ pypdf
 python-docx
 numpy
 sentence-transformers
+faiss-cpu

@@ -7,3 +7,10 @@ duplicate_report.txt
 # Python cache files
 __pycache__/
 *.py[cod]
+
+# DupDetect AI runtime vector storage and metadata
+python_backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.faiss
