@@ -1,2 +1,9 @@
 build/
 duplicate_report.txt
+
+# Python virtual environment
+.venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
