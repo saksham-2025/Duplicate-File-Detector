@@ -9,4 +9,6 @@ struct ScanStats{
     size_t duplicateGroups = 0;
     size_t duplicateFiles = 0;
     uintmax_t recoverableBytes = 0;
+    size_t skippedEntries = 0;
+    size_t hashErrors = 0;
 };

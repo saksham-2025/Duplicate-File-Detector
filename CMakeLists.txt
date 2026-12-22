@@ -13,6 +13,7 @@ add_executable(DupDetect
     src/detector.cpp
     src/hasher.cpp
     src/reporter.cpp
+    src/json_writer.cpp
 )
 
 target_link_libraries(DupDetect PRIVATE OpenSSL::Crypto)
@@ -20,3 +21,9 @@ target_link_libraries(DupDetect PRIVATE OpenSSL::Crypto)
 target_include_directories(DupDetect PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+if(MSVC)
+    target_compile_options(DupDetect PRIVATE /W4)
+else()
+    target_compile_options(DupDetect PRIVATE -Wall -Wextra -Wpedantic)
+endif()

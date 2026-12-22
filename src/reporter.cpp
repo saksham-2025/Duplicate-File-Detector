@@ -1,7 +1,9 @@
 #include "reporter.h"
 
 #include <fstream>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 
 using namespace std;
 namespace fs = filesystem;
@@ -25,13 +27,14 @@ string formatBytes(uintmax_t bytes){
 
     return ss.str();
 }
-void generateReport(const vector<vector<FileInfo>>& duplicates,const ScanStats& stats,const fs::path& outputPath){
+
+bool generateReport(const vector<DuplicateGroup>& duplicates, const ScanStats& stats, const fs::path& outputPath){
 
     ofstream report(outputPath);
 
     if (!report){
-        cout << "Failed to create report.\n";
-        return;
+        cerr << "Failed to create report: " << outputPath.u8string() << '\n';
+        return false;
     }
 
     report << "========================================\n";
@@ -46,22 +49,27 @@ void generateReport(const vector<vector<FileInfo>>& duplicates,const ScanStats& 
     report << "           DUPLICATE GROUPS\n";
     report << "----------------------------------------\n";
 
-int groupNumber = 1;
+    int groupNumber = 1;
 
-for (const auto& group : duplicates){
-    report << "\n[Group " << groupNumber++ << "]\n";
-    report << "Size : "<< static_cast<double>(group[0].size) / 1024 << " KB\n";
-    report << "Files:\n";
+    for (const auto& group : duplicates){
+        report << "\n[Group " << groupNumber++ << "]\n";
+        report << "Size : "<< static_cast<double>(group.size) / 1024 << " KB\n";
+        report << "Files:\n";
 
-    int fileNumber = 1;
+        int fileNumber = 1;
 
-    for (const auto& file : group){
-        report << "  "<< fileNumber++<< ". "<< file.path << '\n';
+        for (const auto& filePath : group.paths){
+            report << "  "<< fileNumber++<< ". "<< filePath << '\n';
+        }
     }
-}
 
-report << "\n========================================\n";
-report.close();
+    report << "\n========================================\n";
+    report.close();
 
+    if (!report){
+        cerr << "Failed to write report: " << outputPath.u8string() << '\n';
+        return false;
+    }
 
+    return true;
 }

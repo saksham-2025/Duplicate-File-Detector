@@ -1,13 +1,15 @@
 #pragma once
 
-#include <vector>
+#include <cstdint>
 #include <filesystem>
+#include <string>
+#include <vector>
 
-#include "fileinfo.h"
+#include "detector.h"
 #include "stats.h"
 
-void generateReport(
-    const std::vector<std::vector<FileInfo>>& duplicates,
+bool generateReport(
+    const std::vector<DuplicateGroup>& duplicates,
     const ScanStats& stats,
     const std::filesystem::path& outputPath
 );
