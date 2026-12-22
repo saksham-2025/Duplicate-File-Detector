@@ -302,6 +302,45 @@ class TestFaissVectorStore(unittest.TestCase):
             self.assertTrue(store.check_integrity(db).is_consistent)
             self.assertEqual(store.get_all_ids(), {c.faiss_id for c in ca})
 
+    def test_reconcile_embedding_failure_preserves_memory_and_disk(self) -> None:
+        with self._make_db() as db:
+            _, chunks, _, gen = db.register_document_with_chunks(
+                content_hash=HASH_A,
+                size_bytes=30,
+                extension=".txt",
+                chunks=["alpha", "beta", "gamma"],
+                file_path=str(self.temp_path / "a.txt"),
+            )
+            store = self._make_store()
+            # Disk + memory have chunks[0] plus orphan 999; missing chunks[1] and chunks[2].
+            initial_ids = {chunks[0].faiss_id, 999}
+            store.add(
+                [chunks[0].faiss_id, 999],
+                _synthetic_embed(["alpha", "orphan"]),
+            )
+            store.save(generation=gen)
+
+            calls = 0
+
+            def fail_on_second_batch(texts: list[str]):
+                nonlocal calls
+                calls += 1
+                if calls == 2:
+                    raise RuntimeError("embedding boom")
+                return _synthetic_embed(texts)
+
+            with self.assertRaises(RuntimeError):
+                store.reconcile(db, fail_on_second_batch, batch_size=1)
+
+            # In-memory IDs unchanged (orphan 999 NOT removed before embed finished).
+            self.assertEqual(store.get_all_ids(), initial_ids)
+
+            # Persisted disk IDs unchanged and pending doc still 'pending'.
+            reloaded = self._make_store()
+            reloaded.load()
+            self.assertEqual(reloaded.get_all_ids(), initial_ids)
+            self.assertEqual(db.get_document(HASH_A).vector_state, "pending")
+
 
 if __name__ == "__main__":
     unittest.main()

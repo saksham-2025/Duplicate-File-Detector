@@ -148,3 +148,63 @@ class IntegrityReport:
     model_mismatch: bool
     dimension_mismatch: bool
     issues: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ManifestFileEntry:
+    path: str
+    size_bytes: int
+    extension: str
+    last_modified_utc: str | None
+    sha256: str | None
+    hash_status: str
+    is_duplicate: bool
+    duplicate_group_id: int | None
+
+
+@dataclass(frozen=True)
+class ScanManifest:
+    schema_version: str
+    root_directory: str
+    elapsed_seconds: float
+    hash_mode: str
+    files_scanned: int
+    candidate_files: int
+    duplicate_groups: int
+    duplicate_files: int
+    recoverable_bytes: int
+    skipped_entries: int
+    hash_errors: int
+    files: tuple[ManifestFileEntry, ...]
+
+
+@dataclass(frozen=True)
+class IndexingError:
+    path: str
+    stage: str
+    message: str
+    content_hash: str | None = None
+
+
+@dataclass(frozen=True)
+class IndexingSummary:
+    root_directory: str
+    total_manifest_files: int
+    eligible_documents: int
+    newly_indexed: int
+    reused_unchanged: int
+    duplicate_aliases_added: int
+    updated_documents: int
+    removed_paths: int
+    gc_documents: int
+    skipped_empty: int
+    skipped_error_cached: int
+    skipped_unsupported: int
+    skipped_hash_error: int
+    failed_documents: int
+    chunks_added: int
+    vectors_removed: int
+    reconciled_on_start: bool
+    pruning_suppressed: bool
+    elapsed_seconds: float
+    errors: tuple[IndexingError, ...]

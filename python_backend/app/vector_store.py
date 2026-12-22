@@ -472,19 +472,35 @@ class FaissVectorStore:
                     "rebuild with the matching model configuration."
                 )
 
-            if report.extra_in_faiss:
-                self.remove(report.extra_in_faiss)
-
+            # Compute and validate ALL missing embeddings before mutating self._index
+            # so a failure leaves both in-memory and persisted FAISS state unchanged.
+            prepared_batches: list[tuple[Any, Any]] = []
             if report.missing_in_faiss:
                 missing_chunks = db.get_chunks_by_faiss_ids(report.missing_in_faiss)
                 for offset in range(0, len(missing_chunks), bs):
                     batch = missing_chunks[offset : offset + bs]
                     texts = [chunk.chunk_text for chunk in batch]
-                    ids = [chunk.faiss_id for chunk in batch]
-                    vectors = embed_fn(texts)
+                    ids = self._validate_ids([chunk.faiss_id for chunk in batch])
+                    vectors = self._validate_vectors(
+                        embed_fn(texts), expected_rows=int(ids.size)
+                    )
+                    prepared_batches.append((ids, vectors))
+
+            try:
+                if report.extra_in_faiss:
+                    self.remove(report.extra_in_faiss)
+
+                for ids, vectors in prepared_batches:
                     self.add(ids, vectors)
 
-            self.save(db.get_index_meta().generation)
+                self.save(db.get_index_meta().generation)
+            except Exception:
+                try:
+                    self.load()
+                except VectorStoreError:
+                    pass
+                raise
+
             db.mark_all_pending_synced()
             return self.check_integrity(db)
 
